@@ -1,0 +1,55 @@
+const form = document.querySelector("form");
+const button = form.querySelector("button");
+const status = document.querySelector("#status");
+const result = document.querySelector("#result");
+const player = result.querySelector("audio");
+const download = document.querySelector("#download");
+let worker;
+let audioUrl;
+
+function failed(message) {
+  status.textContent = message;
+  button.disabled = false;
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  button.disabled = true;
+  status.textContent = "Eo am-pamokarana ny feo…";
+  player.pause();
+
+  if (!worker) {
+    try {
+      worker = new Worker(new URL("./synthesize.mjs", import.meta.url), { type: "module" });
+    } catch {
+      failed("Tsy afaka mampiasa WebAssembly ity mpitety tranonkala ity.");
+      return;
+    }
+    worker.onerror = () => {
+      worker.terminate();
+      worker = undefined;
+      failed("Tsy afaka nampiditra ny milina famokarana feo.");
+    };
+    worker.onmessage = ({ data }) => {
+      if (data.error) {
+        failed(data.error);
+        return;
+      }
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(new Blob([data.wav], { type: "audio/wav" }));
+      player.src = audioUrl;
+      download.href = audioUrl;
+      result.hidden = false;
+      document.querySelector("#model").textContent =
+        `${data.parameters.toLocaleString("en")} parameters · epoch ${data.epoch} · WebAssembly`;
+      status.textContent = `Vita: ${data.seconds.toFixed(1)} s.`;
+      button.disabled = false;
+      player.play().catch(() => {});
+    };
+  }
+  worker.postMessage({
+    text: document.querySelector("#text").value,
+    voice: document.querySelector("#voice").value,
+    speed: Number(document.querySelector("#speed").value),
+  });
+});

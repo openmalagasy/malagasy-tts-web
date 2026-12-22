@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="mg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vakio amin’ny feo malagasy ny lahatsoratrao, mivantana ato amin’ny mpitety tranonkala.">
+  <title>Feo Malagasy</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./page.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">OPENMALAGASY / TTS</p>
+      <h1>Feo Malagasy</h1>
+      <p>Vakio amin’ny feo malagasy ny lahatsoratrao.</p>
+    </header>
+    <form>
+      <label for="text">Lahatsoratra</label>
+      <textarea id="text" rows="5" maxlength="1200" required>Manao ahoana tompoko? Tongasoa eto Madagasikara!</textarea>
+      <div class="controls">
+        <div>
+          <label for="voice">Feo</label>
+          <select id="voice">
+            <option value="female">Vehivavy</option>
+            <option value="male">Lehilahy</option>
+          </select>
+        </div>
+        <div>
+          <label for="speed">Hafainganam-piteny</label>
+          <select id="speed">
+            <option value="0.8">0.8×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.2">1.2×</option>
+          </select>
+        </div>
+        <button type="submit">Vakio</button>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="result" hidden>
+        <audio controls aria-label="Feo novokarina"></audio>
+        <a id="download" download="feo-malagasy.wav">Hisintona WAV</a>
+      </div>
+    </form>
+    <footer lang="en">
+      <p>Text stays in your browser. The two synthetic voices are derived from one Malagasy teacher.</p>
+      <p><span id="model">109,605 parameters · WebAssembly</span><br>
+      Model: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>,
+      adapted from <a href="https://huggingface.co/facebook/mms-tts-mlg">Meta MMS-TTS Malagasy</a>
+      (Pratap et al.) · <a href="./WORLD-LICENSE.txt">WORLD license</a></p>
+    </footer>
+  </main>
+</body>
+</html>
