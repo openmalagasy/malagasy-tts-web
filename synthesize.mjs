@@ -1,5 +1,6 @@
 import createEngine from "./engine.mjs";
-import {plan,synthesize} from "./phones.mjs";
+import {plan,synthesize} from "./phones.mjs?v=hybrid";
+import {hybrid} from "./hybrid.mjs";
 import {expandMalagasy} from "./numbers.mjs?v=decimal-comma";
 
 const assets = new URL("./", import.meta.url);
@@ -116,19 +117,20 @@ async function render({ text, voice, speed, backend }) {
   const chunks = [];
   const phones = [];
   let gap = 0;
-  const spelling = backend === "mbrola" ? text.replace(/n̈/giu,"ŋ") : text;
+  const usePhones = backend === "mbrola" || backend === "hybrid";
+  const spelling = usePhones ? text.replace(/n̈/giu,"ŋ") : text;
   for (const [phrase, sentenceEnd] of phrases(normalize(spelling, model))) {
     const line=phrase.replace(/[^abdefghijklmnoprstvyzàìòôỳŋ',;: -]/gu,"-");
-    const ids = encode(backend==="mbrola"?line.replace(/[,;:]/g,"-").replaceAll("ŋ","n"):phrase, vocab);
+    const ids = encode(usePhones?line.replace(/[,;:]/g,"-").replaceAll("ŋ","n"):phrase, vocab);
     if (!ids) continue;
     const input = engine._malloc(ids.byteLength);
     if (!input) throw new Error("Tsy ampy ny fitadidiana.");
     try {
       engine.HEAP32.set(ids, input / 4);
-      if(backend==="mbrola"){
+      if(usePhones){
         const offset=engine._mg_plan(pointer,weightCount,input,ids.length,voiceId)/4;
         if(!offset)throw Error("Invalid timing");
-        const rows=plan(line,engine.HEAPF32.slice(offset,offset+2*ids.length),voice==="female");
+        const rows=plan(line,engine.HEAPF32.slice(offset,offset+2*ids.length),voice==="female",backend==="hybrid");
         if(rows.length){
           if(phones.length)phones.push({p:"_",ms:gap*1000,f:150,end:150});
           phones.push(...rows);
@@ -147,6 +149,10 @@ async function render({ text, voice, speed, backend }) {
     }
   }
   if(phones.length){
+    if (backend === "hybrid") {
+      const samples = hybrid(phones, voice, speed, metadata.sampleRate);
+      return {...toWav([samples], metadata.sampleRate), backend, voice};
+    }
     const wav=await synthesize(phones,voice,speed);
     return {wav,seconds:(wav.byteLength-44)/new DataView(wav).getUint32(28,true),backend,voice};
   }

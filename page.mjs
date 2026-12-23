@@ -20,7 +20,7 @@ form.addEventListener("submit", (event) => {
 
   if (!worker) {
     try {
-      worker = new Worker(new URL("./synthesize.mjs?v=decimal-comma", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./synthesize.mjs?v=hybrid", import.meta.url), { type: "module" });
     } catch {
       failed("Tsy afaka mampiasa WebAssembly ity mpitety tranonkala ity.");
       return;
@@ -40,7 +40,8 @@ form.addEventListener("submit", (event) => {
       player.src = audioUrl;
       download.href = audioUrl;
       result.hidden = false;
-      document.querySelector("#model").textContent = data.backend==="mbrola" ?
+      document.querySelector("#model").textContent = data.backend==="hybrid" ?
+        "Hybrid · Neural prosody + formant synthesis" : data.backend==="mbrola" ?
         `MBROLA · ${data.voice==="female"?"PL1":"CZ2"} · WebAssembly` :
         `${data.parameters.toLocaleString("en")} parameters · epoch ${data.epoch} · WebAssembly`;
       status.textContent = `Vita: ${data.seconds.toFixed(1)} s.`;

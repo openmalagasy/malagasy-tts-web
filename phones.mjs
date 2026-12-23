@@ -4,7 +4,9 @@ const vowels = /[aà][iìyỳoò]|[oò][aàyỳ]|e[iìyỳ]|[aeioyôàìòỳ]/g
 const plain = s => s.replace(/[àìòỳ]/gu, c => "aioy"["àìòỳ".indexOf(c)]);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-export function plan(line, timings, female) {
+export function plan(line, timings, female, hybrid = false) {
+  // Hybrid can render the same phone inventory for both voices.
+  const full = female || hybrid;
   const rows = [];
   function add(p, ms, f, end=f) {
     const prev = rows.at(-1);
@@ -30,7 +32,7 @@ export function plan(line, timings, female) {
     if (w==="ny") {
       if (/^[aeioyô]/.test(following)) add("n'",68,hz(0));
       else if (/^[nm]/.test(following)) add("n",95,hz(0));
-      else {add("n",46,hz(0));add(female?"I":"i",44,hz(0));}
+      else {add("n",46,hz(0));add(full?"I":"i",44,hz(0));}
     } else for(let i=0;i<w.length;) {
       const tail=w.slice(i), c=w[i], pair=tail.slice(0,2);
       if(c==="h"){i++;continue;}
@@ -39,7 +41,7 @@ export function plan(line, timings, female) {
       const shift=/(tr|ts|p|t|k|s)$/.test(onset)?-.5:/[bdgzjn]$/.test(onset)?.5:0;
       const tone=index===high?2:-1.5;
       const f=hz(tone+shift), end=hz(index===high-1?1:tone);
-      let p=({y:"i",i:female?"i":"i:",o:"u",ô:"o"})[c]??c;
+      let p=({y:"i",i:full?"i":"i:",o:"u",ô:"o"})[c]??c;
       let ms=clamp(duration(i),32,180);
       if (pair==="tr"||pair==="dr"||pair==="ts") {
         ms=clamp((ms+duration(i+1))*.78,54,145);
@@ -58,19 +60,22 @@ export function plan(line, timings, female) {
         add(pair==="oa"?"o":"e",clamp(ms+duration(i+1),90,220),f,end);i+=2;continue;
       }
       if(["ao","ay","ai","ei","oy"].includes(pair)&&!tail.startsWith("ika",1)){
-        add(p,ms,f,end);add(pair==="ao"?(female?"w":"u"):pair==="ay"?(female?"I":"i"):"j",32,end);
+        if(hybrid && pair==="ao") p="ɑ";
+        if(hybrid && pair==="ay") p="æ";
+        add(p,ms,f,end);add(pair==="ao"?(full?"w":"u"):pair==="ay"?(full?"I":"i"):"j",32,end);
         i+=2;continue;
       }
-      if(c==="ŋ"||/^n[kg]/.test(tail))p=female?"N":"n";
+      if(c==="ŋ"||/^n[kg]/.test(tail))p=full?"N":"n";
       if(c==="r")ms=i?31:75;
       if(/[aeioyô]/.test(c)){
         if(i===accent)ms+=.1*(ms+(i?duration(i-1):0));
         if(i>accent && c==="a" && !w.slice(0,i+1).endsWith("ika")){
           ms*=.74;
-          if(i===w.length-1){add("a",Math.max(28,ms*.6),hz(-6+shift),hz(-6));i++;continue;}
+          if(hybrid)p="ə";
+          if(i===w.length-1){add(p,Math.max(28,ms*.6),hz(-6+shift),hz(-6));i++;continue;}
         }
         if(i>accent&&!tail.startsWith("ika")&&!/[aeioyô]/.test(w[i-1])){
-          if(c==="o"){p=female?"w":"u";ms=24;}
+          if(c==="o"){p=full?"w":"u";ms=24;}
           if((c==="y"&&tail.length===1)||(c==="i"&&tail.length>1)){p="j";ms=24;}
         }
       }

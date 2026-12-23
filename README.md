@@ -1,7 +1,7 @@
 # Feo Malagasy
 
 [Open the browser demo](https://openmalagasy.github.io/malagasy-tts-web/).
-Enter Malagasy text, choose **Neural** or **MBROLA**, select a voice
+Enter Malagasy text, choose **Neural**, **MBROLA** or **Hybrid**, select a voice
 and speed, then press **Vakio**. Play the result or download a WAV.
 Synthesis runs locally in a WebAssembly worker. No text is uploaded.
 
@@ -10,7 +10,14 @@ The experimental MBROLA engine uses neural timing and pitch with
 Malagasy pronunciation rules and PL1 (female) or CZ2 (male) diphones.
 These approximate some Malagasy sounds. The voices download on demand.
 
-Both engines read Malagasy cardinals through `tapitrisa miliara`, plus `%`,
+**Hybrid (andrana)** is an experimental neural-parametric voice. It uses
+the neural model's durations and pitch with Malagasy stress rules. A
+periodic glottal source drives four moving formants, with separate filtered
+noise for consonants and stop releases. No diphone download is needed.
+The formant values are hand-tuned approximations. Compare the three engines
+with the same phrase, for example `Tonga soa eto Madagasikara.`
+
+All engines read Malagasy cardinals through `tapitrisa miliara`, plus `%`,
 `@`, `#`, `~`, `$`, `£`, `€` and `euro`. For example, `1,12345` becomes
 *iray faingo iray roa telo efatra dimy*. A comma always marks decimals,
 even in `1,234`. Write thousands as `1234`, `1 234` or `1.234`.
