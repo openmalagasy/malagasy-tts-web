@@ -40,7 +40,8 @@ form.addEventListener("submit", (event) => {
       player.src = audioUrl;
       download.href = audioUrl;
       result.hidden = false;
-      document.querySelector("#model").textContent =
+      document.querySelector("#model").textContent = data.backend==="mbrola" ?
+        `MBROLA · ${data.voice==="female"?"PL1":"CZ2"} · WebAssembly` :
         `${data.parameters.toLocaleString("en")} parameters · epoch ${data.epoch} · WebAssembly`;
       status.textContent = `Vita: ${data.seconds.toFixed(1)} s.`;
       button.disabled = false;
@@ -48,6 +49,7 @@ form.addEventListener("submit", (event) => {
     };
   }
   worker.postMessage({
+    backend: document.querySelector("#backend").value,
     text: document.querySelector("#text").value,
     voice: document.querySelector("#voice").value,
     speed: Number(document.querySelector("#speed").value),

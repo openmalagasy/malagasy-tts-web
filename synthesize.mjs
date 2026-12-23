@@ -1,4 +1,5 @@
 import createEngine from "./engine.mjs";
+import {plan,synthesize} from "./phones.mjs";
 
 const assets = new URL("./", import.meta.url);
 const decimal = /\p{Decimal_Number}/u;
@@ -99,7 +100,7 @@ function toWav(chunks, rate) {
   return { wav, seconds: samples / rate };
 }
 
-async function render({ text, voice, speed }) {
+async function render({ text, voice, speed, backend }) {
   if (typeof text !== "string" || text.length > 1200 || !Number.isFinite(speed)
       || speed < 0.6 || speed > 1.8) throw new Error("Lahatsoratra na hafainganam-piteny tsy mety.");
   enginePromise ??= loadEngine().catch((error) => {
@@ -112,14 +113,28 @@ async function render({ text, voice, speed }) {
   const voiceId = metadata.voices.indexOf(voice);
   if (voiceId < 0) throw new Error("Tsy fantatra ilay feo.");
   const chunks = [];
+  const phones = [];
   let gap = 0;
-  for (const [phrase, sentenceEnd] of phrases(normalize(text, model))) {
-    const ids = encode(phrase, vocab);
+  const spelling = backend === "mbrola" ? text.replace(/n̈/giu,"ŋ") : text;
+  for (const [phrase, sentenceEnd] of phrases(normalize(spelling, model))) {
+    const line=phrase.replace(/[^abdefghijklmnoprstvyzàìòôỳŋ',;: -]/gu,"-");
+    const ids = encode(backend==="mbrola"?line.replace(/[,;:]/g,"-").replaceAll("ŋ","n"):phrase, vocab);
     if (!ids) continue;
     const input = engine._malloc(ids.byteLength);
     if (!input) throw new Error("Tsy ampy ny fitadidiana.");
     try {
       engine.HEAP32.set(ids, input / 4);
+      if(backend==="mbrola"){
+        const offset=engine._mg_plan(pointer,weightCount,input,ids.length,voiceId)/4;
+        if(!offset)throw Error("Invalid timing");
+        const rows=plan(line,engine.HEAPF32.slice(offset,offset+2*ids.length),voice==="female");
+        if(rows.length){
+          if(phones.length)phones.push({p:"_",ms:gap*1000,f:150,end:150});
+          phones.push(...rows);
+          gap=sentenceEnd?.18:.055;
+        }
+        continue;
+      }
       const samples = engine._mg_render(pointer, weightCount, input, ids.length, voiceId, speed);
       if (!samples) throw new Error("Tsy afaka namokatra feo.");
       if (chunks.length) chunks.push(new Float32Array(Math.floor(metadata.sampleRate * gap / speed)));
@@ -129,6 +144,10 @@ async function render({ text, voice, speed }) {
     } finally {
       engine._free(input);
     }
+  }
+  if(phones.length){
+    const wav=await synthesize(phones,voice,speed);
+    return {wav,seconds:(wav.byteLength-44)/new DataView(wav).getUint32(28,true),backend,voice};
   }
   if (!chunks.length) throw new Error("Ampidiro ny lahatsoratra amin’ny teny malagasy.");
   return { ...toWav(chunks, metadata.sampleRate), epoch: metadata.epoch, parameters: metadata.parameters };

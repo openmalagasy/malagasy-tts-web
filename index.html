@@ -20,6 +20,13 @@
       <textarea id="text" rows="5" maxlength="1200" required>Manao ahoana tompoko? Tongasoa eto Madagasikara!</textarea>
       <div class="controls">
         <div>
+          <label for="backend">Milina</label>
+          <select id="backend">
+            <option value="neural">Neural</option>
+            <option value="mbrola">MBROLA</option>
+          </select>
+        </div>
+        <div>
           <label for="voice">Feo</label>
           <select id="voice">
             <option value="female">Vehivavy</option>
@@ -30,6 +37,7 @@
           <label for="speed">Hafainganam-piteny</label>
           <select id="speed">
             <option value="0.8">0.8×</option>
+            <option value="0.9">0.9×</option>
             <option value="1" selected>1×</option>
             <option value="1.2">1.2×</option>
           </select>
@@ -43,7 +51,10 @@
       </div>
     </form>
     <footer lang="en">
-      <p>Text stays in your browser. The two synthetic voices are derived from one Malagasy teacher.</p>
+      <p>Text stays in your browser. MBROLA downloads a voice on first use: PL1 (4.6 MB) or CZ2 (9.4 MB).</p>
+      <p><a href="https://github.com/openmalagasy/malagasy-tts-web">Source code</a> ·
+      <a href="./mbrola-source.tar.gz">MBROLA source</a> · <a href="./MBROLA-LICENSE.txt">AGPLv3</a> ·
+      Non-commercial voice terms: <a href="./PL1-LICENSE.txt">PL1</a>, <a href="./CZ2-LICENSE.txt">CZ2</a></p>
       <p><span id="model">109,605 parameters · WebAssembly</span><br>
       Model: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>,
       adapted from <a href="https://huggingface.co/facebook/mms-tts-mlg">Meta MMS-TTS Malagasy</a>
