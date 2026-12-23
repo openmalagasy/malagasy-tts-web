@@ -12,9 +12,9 @@ These approximate some Malagasy sounds. The voices download on demand.
 
 Both engines read Malagasy cardinals through `tapitrisa miliara`, plus `%`,
 `@`, `#`, `~`, `$`, `£`, `€` and `euro`. For example, `1,12345` becomes
-*iray faingo iray roa telo efatra dimy*. Commas separating groups of
-three in `1,234` indicate thousands. Use `1.234` for a decimal in this
-ambiguous case. `0,123` is fractional. Leading zeros are read individually.
+*iray faingo iray roa telo efatra dimy*. A comma always marks decimals,
+even in `1,234`. Write thousands as `1234`, `1 234` or `1.234`.
+Leading zeros are read individually.
 Run `node numbers.test.mjs` to check the readings.
 
 ## Run locally

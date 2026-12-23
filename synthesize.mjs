@@ -1,6 +1,6 @@
 import createEngine from "./engine.mjs";
 import {plan,synthesize} from "./phones.mjs";
-import {expandMalagasy} from "./numbers.mjs";
+import {expandMalagasy} from "./numbers.mjs?v=decimal-comma";
 
 const assets = new URL("./", import.meta.url);
 const decimal = /\p{Decimal_Number}/u;

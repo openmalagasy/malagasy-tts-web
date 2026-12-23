@@ -46,15 +46,11 @@ function cardinal(s) {
 }
 
 function number(token) {
-  // A comma before a complete thousands group is ambiguous. A leading
-  // zero or an explicit decimal point can force the fractional reading.
-  const grouped = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(token);
-  const value = grouped ? token.replaceAll(",", "") : token.replaceAll(" ", "");
-  const [whole, fraction] = value.split(/[,.]/);
+  const [whole, fraction] = token.replace(/[ .]/g, "").split(",");
   return cardinal(whole) + (fraction ? " faingo " + spell(fraction) : "");
 }
 
-const tokens = /[1-9]\d{0,2}(?:,\d{3})+(?!\d)(?:\.\d+)?|[1-9]\d{0,2}(?: \d{3})+(?!\d)(?:[,.]\d+)?|\d+(?:[,.]\d+)?|[%@#~$£€]|(?<!\p{L})euro(?!\p{L})/gu;
+const tokens = /(?:[1-9]\d{0,2}(?:[ .]\d{3})+(?!\d)|\d+)(?:,\d+)?|[%@#~$£€]|(?<!\p{L})euro(?!\p{L})/gu;
 
 export function expandMalagasy(text) {
   return text.replace(tokens, token => ` ${symbols[token] ?? number(token)} `)

@@ -20,7 +20,7 @@ form.addEventListener("submit", (event) => {
 
   if (!worker) {
     try {
-      worker = new Worker(new URL("./synthesize.mjs?v=numbers", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./synthesize.mjs?v=decimal-comma", import.meta.url), { type: "module" });
     } catch {
       failed("Tsy afaka mampiasa WebAssembly ity mpitety tranonkala ity.");
       return;
