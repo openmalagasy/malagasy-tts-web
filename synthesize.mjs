@@ -1,5 +1,6 @@
 import createEngine from "./engine.mjs";
 import {plan,synthesize} from "./phones.mjs";
+import {expandMalagasy} from "./numbers.mjs";
 
 const assets = new URL("./", import.meta.url);
 const decimal = /\p{Decimal_Number}/u;
@@ -36,10 +37,10 @@ function decimalValue(char) {
 }
 
 function normalize(text, model) {
-  const cleaned = text.toLowerCase().normalize("NFKC").replace(/[’ʼ]/gu, "'");
+  const cleaned = expandMalagasy(text.toLowerCase().normalize("NFKC")
+    .replace(/[’ʼ]/gu, "'").replace(/\p{Decimal_Number}/gu, decimalValue));
   return Array.from(cleaned, (char) => {
     if (model.vocab.has(char)) return char;
-    if (decimal.test(char)) return ` ${model.metadata.digits[decimalValue(char)]} `;
     return char.normalize("NFKD").replace(/\p{Mark}/gu, "");
   }).join("").trim().replace(/\s+/gu, " ");
 }
