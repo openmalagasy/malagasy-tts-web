@@ -1,7 +1,7 @@
 # Feo Malagasy
 
 [Open the browser demo](https://openmalagasy.github.io/malagasy-tts-web/).
-Enter Malagasy text, choose **Neural**, **MBROLA** or **Hybrid**, select a voice
+Enter Malagasy text, choose **Neural**, **MBROLA**, **Hybrid** or **Meta MMS**, select a voice where available
 and speed, then press **Vakio**. Play the result or download a WAV.
 Synthesis runs locally in a WebAssembly worker. No text is uploaded.
 
@@ -14,8 +14,13 @@ These approximate some Malagasy sounds. The voices download on demand.
 the neural model's durations and pitch with Malagasy stress rules. A
 periodic glottal source drives four moving formants, with separate filtered
 noise for consonants and stop releases. No diphone download is needed.
-The formant values are hand-tuned approximations. Compare the three engines
+The formant values are hand-tuned approximations. Compare the engines
 with the same phrase, for example `Tonga soa eto Madagasikara.`
+
+**Meta MMS** is a single-voice, 16 kHz reference. It downloads about 69 MB
+on first use (model and ONNX Runtime Web). Try a short sentence first;
+CPU synthesis can take minutes. The speed control adjusts predicted phoneme
+durations. Use the same text and speed for comparison. Noncommercial use only.
 
 All engines read Malagasy cardinals through `tapitrisa miliara`, plus `%`,
 `@`, `#`, `~`, `$`, `£`, `€` and `euro`. For example, `1,12345` becomes
@@ -32,12 +37,23 @@ SIMD and module worker support. All runtime assets are included.
 
 ## Rebuild
 
+For MMS, install `onnx==1.17.0` and NumPy, download the
+[pinned ONNX export by elloza](https://huggingface.co/elloza/mms-tts-mlg-onnx/resolve/d7a0998aec609849544bbd5813db358948f5b0f0/onnx/model.onnx)
+and run `python3 build-mms.py model.onnx`. This stores large weights in
+FP16 and exposes duration scaling. The three `ort*` runtime files come
+from the `dist` directory of `onnxruntime-web@1.22.0`.
+
 With Emscripten 3.1.74 activated, run `bash build-engine.sh .` (downloads
 the pinned WORLD sources) and `bash build-mbrola.sh`. The latter builds
 the unmodified [MBROLA](https://github.com/numediart/MBROLA/tree/274dead162f2826dc38c208fba92efeddb724c33)
 sources included in `mbrola-source.tar.gz` as a standalone program.
 
 ## Credits and terms
+
+- Meta MMS-TTS Malagasy (Pratap et al.), [original](https://huggingface.co/facebook/mms-tts-mlg),
+  [ONNX conversion](https://huggingface.co/elloza/mms-tts-mlg-onnx), modified as described above,
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- [ONNX Runtime license](ORT-LICENSE.txt) and [third-party notices](ORT-NOTICES.txt).
 
 - Neural weights adapted from [Meta MMS-TTS Malagasy](https://huggingface.co/facebook/mms-tts-mlg)
   (Pratap et al.), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).

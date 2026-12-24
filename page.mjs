@@ -6,6 +6,14 @@ const player = result.querySelector("audio");
 const download = document.querySelector("#download");
 let worker;
 let audioUrl;
+const backend = document.querySelector("#backend");
+function updateEngine() {
+  const mms = backend.value === "mms";
+  document.querySelector("#voice").parentElement.hidden = mms;
+  document.querySelector("#mms-info").hidden = !mms;
+}
+backend.addEventListener("change", updateEngine);
+updateEngine();
 
 function failed(message) {
   status.textContent = message;
@@ -20,7 +28,7 @@ form.addEventListener("submit", (event) => {
 
   if (!worker) {
     try {
-      worker = new Worker(new URL("./synthesize.mjs?v=hybrid", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./synthesize.mjs?v=mms1", import.meta.url), { type: "module" });
     } catch {
       failed("Tsy afaka mampiasa WebAssembly ity mpitety tranonkala ity.");
       return;
@@ -31,6 +39,10 @@ form.addEventListener("submit", (event) => {
       failed("Tsy afaka nampiditra ny milina famokarana feo.");
     };
     worker.onmessage = ({ data }) => {
+      if (data.progress) {
+        status.textContent = data.progress;
+        return;
+      }
       if (data.error) {
         failed(data.error);
         return;
@@ -39,8 +51,10 @@ form.addEventListener("submit", (event) => {
       audioUrl = URL.createObjectURL(new Blob([data.wav], { type: "audio/wav" }));
       player.src = audioUrl;
       download.href = audioUrl;
+      download.download = data.backend === "mms" ? "mms-tts-mlg.wav" : "feo-malagasy.wav";
       result.hidden = false;
-      document.querySelector("#model").textContent = data.backend==="hybrid" ?
+      document.querySelector("#model").textContent = data.backend==="mms" ?
+        "Meta MMS · mms-tts-mlg · 16 kHz · WebAssembly" : data.backend==="hybrid" ?
         "Hybrid · Neural prosody + formant synthesis" : data.backend==="mbrola" ?
         `MBROLA · ${data.voice==="female"?"PL1":"CZ2"} · WebAssembly` :
         `${data.parameters.toLocaleString("en")} parameters · epoch ${data.epoch} · WebAssembly`;

@@ -105,6 +105,27 @@ function toWav(chunks, rate) {
 async function render({ text, voice, speed, backend }) {
   if (typeof text !== "string" || text.length > 1200 || !Number.isFinite(speed)
       || speed < 0.6 || speed > 1.8) throw new Error("Lahatsoratra na hafainganam-piteny tsy mety.");
+  if (backend === "mms") {
+    const chunks = [];
+    try {
+      const mms = await import("./mms.mjs");
+      let pause = 0;
+      const parts = [...phrases(normalize(text, mms))];
+      for (const [index, [phrase, end]] of parts.entries()) {
+        const ids = encode(phrase, mms.vocab);
+        if (!ids) continue;
+        self.postMessage({ progress: `MMS · Andian-teny ${index + 1}/${parts.length} · Mety haharitra minitra vitsivitsy.` });
+        if (pause) chunks.push(new Float32Array(pause));
+        chunks.push(await mms.speak(ids, speed));
+        pause = end ? 4000 : 1280;
+      }
+    } catch (error) {
+      console.error(error);
+      throw Error("Tsy afaka namokatra feo tamin’ny MMS. Andramo indray.");
+    }
+    if (!chunks.length) throw Error("Ampidiro ny lahatsoratra amin’ny teny malagasy.");
+    return {...toWav(chunks, 16000), backend};
+  }
   enginePromise ??= loadEngine().catch((error) => {
     enginePromise = undefined;
     console.error(error);
