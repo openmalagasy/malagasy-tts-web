@@ -6,7 +6,7 @@
   <meta name="description" content="Vakio amin’ny feo malagasy ny lahatsoratrao, mivantana ato amin’ny mpitety tranonkala.">
   <title>Feo Malagasy</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./page.mjs?v=mms1"></script>
+  <script type="module" src="./page.mjs?v=dual1"></script>
 </head>
 <body>
   <main>
@@ -23,6 +23,7 @@
           <label for="backend">Milina</label>
           <select id="backend">
             <option value="neural">Neural</option>
+            <option value="dual">Neural 1M (andrana)</option>
             <option value="mbrola">MBROLA</option>
             <option value="hybrid">Hybrid (andrana)</option>
             <option value="mms">Meta MMS</option>
@@ -47,6 +48,7 @@
         <button type="submit">Vakio</button>
       </div>
       <p id="mms-info" hidden>Feo tokana · 69 MB eo ho eo no alaina amin’ny fampiasana voalohany. Tsy azo ampiasaina amin’ny varotra.</p>
+      <p id="dual-info" hidden>Feo roa · 4 MB eo ho eo no alaina amin’ny fampiasana voalohany. Tsy azo ampiasaina amin’ny varotra.</p>
       <p id="status" role="status"></p>
       <div id="result" hidden>
         <audio controls aria-label="Feo novokarina"></audio>
@@ -55,6 +57,7 @@
     </form>
     <footer lang="en">
       <p>Text stays in your browser. MBROLA downloads a voice on first use: PL1 (4.6 MB) or CZ2 (9.4 MB).</p>
+      <p>Neural 1M · Experimental student trained with Meta MMS Malagasy and vowel measurements from MBROLA PL1 and CZ2 speech. Noncommercial use only.</p>
       <p>Meta MMS Malagasy (Pratap et al.) · <a href="https://huggingface.co/elloza/mms-tts-mlg-onnx">ONNX by elloza</a> · FP16 weights and adjustable speed by OpenMalagasy ·
       <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · <a href="./ORT-LICENSE.txt">ONNX Runtime</a> · <a href="./ORT-NOTICES.txt">Notices</a></p>
       <p><a href="https://github.com/openmalagasy/malagasy-tts-web">Source code</a> ·

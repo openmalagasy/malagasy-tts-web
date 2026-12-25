@@ -1,11 +1,27 @@
 # Feo Malagasy
 
 [Open the browser demo](https://openmalagasy.github.io/malagasy-tts-web/).
-Enter Malagasy text, choose **Neural**, **MBROLA**, **Hybrid** or **Meta MMS**, select a voice where available
+Enter Malagasy text, choose **Neural**, **Neural 1M**, **MBROLA**, **Hybrid** or **Meta MMS**, select a voice where available
 and speed, then press **Vakio**. Play the result or download a WAV.
 Synthesis runs locally in a WebAssembly worker. No text is uploaded.
 
 The neural engine uses the 109,605-parameter model and WORLD.
+
+**Neural 1M (andrana)** is an experimental two-voice WORLD student with
+1,000,000 trainable parameters. Its first use loads a separate WebAssembly
+engine and 4,000,408 bytes of FP32 weights and normalization values. Training
+used synthetic Meta MMS Malagasy prosody and spectral targets plus three
+vowel resonance measurements from speech synthesized with MBROLA PL1 and
+CZ2. The student runs without loading either teacher or any diphone files.
+For noncommercial use only. The original Neural engine remains the default.
+
+On 16 evaluation sentences at 90% speed, CUDA OmniASR CTC 300M v2 measured
+14.17% character error for Neural 1M (191/1,348 letters across both voices),
+13.72% for the matched MMS-only 1M control and 18.55% for the earlier
+600k trajectory model. The same sentences were used for checkpoint selection.
+The vowel measurements reduced the normalized vowel loss from 0.250 to
+0.113. Listening tests are needed to judge pronunciation and naturalness.
+
 The experimental MBROLA engine uses neural timing and pitch with
 Malagasy pronunciation rules and PL1 (female) or CZ2 (male) diphones.
 These approximate some Malagasy sounds. The voices download on demand.
@@ -44,7 +60,8 @@ FP16 and exposes duration scaling. The three `ort*` runtime files come
 from the `dist` directory of `onnxruntime-web@1.22.0`.
 
 With Emscripten 3.1.74 activated, run `bash build-engine.sh .` (downloads
-the pinned WORLD sources) and `bash build-mbrola.sh`. The latter builds
+the pinned WORLD sources), `bash build-engine.sh dual --dual` for the
+1M runtime and `bash build-mbrola.sh`. The latter builds
 the unmodified [MBROLA](https://github.com/numediart/MBROLA/tree/274dead162f2826dc38c208fba92efeddb724c33)
 sources included in `mbrola-source.tar.gz` as a standalone program.
 

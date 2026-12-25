@@ -5,7 +5,7 @@ import {expandMalagasy} from "./numbers.mjs?v=decimal-comma";
 
 const assets = new URL("./", import.meta.url);
 const decimal = /\p{Decimal_Number}/u;
-let enginePromise;
+const engines = new Map();
 
 async function fetchAsset(name) {
   const response = await fetch(new URL(name, assets));
@@ -13,13 +13,16 @@ async function fetchAsset(name) {
   return response;
 }
 
-async function loadEngine() {
+async function loadEngine(dual) {
+  const prefix = dual ? "dual/" : "";
+  const create = dual ? (await import("./dual/engine.mjs")).default : createEngine;
   const [engine, metadata, weights] = await Promise.all([
-    createEngine({ locateFile: (name) => new URL(name, assets).href }),
-    fetchAsset("model.json").then((response) => response.json()),
-    fetchAsset("weights.bin").then((response) => response.arrayBuffer()),
+    create({ locateFile: (name) => new URL(prefix + name, assets).href }),
+    fetchAsset(prefix + "model.json").then((response) => response.json()),
+    fetchAsset(prefix + "weights.bin").then((response) => response.arrayBuffer()),
   ]);
-  if (weights.byteLength !== (metadata.parameters + 102) * 4)
+  if (metadata.parameters !== (dual ? 1000000 : 109605) ||
+      weights.byteLength !== (metadata.parameters + 102) * 4)
     throw new Error("Invalid model file");
   const pointer = engine._malloc(weights.byteLength);
   if (!pointer) throw new Error("Out of WebAssembly memory");
@@ -126,12 +129,13 @@ async function render({ text, voice, speed, backend }) {
     if (!chunks.length) throw Error("Ampidiro ny lahatsoratra amin’ny teny malagasy.");
     return {...toWav(chunks, 16000), backend};
   }
-  enginePromise ??= loadEngine().catch((error) => {
-    enginePromise = undefined;
+  const dual = backend === "dual";
+  if (!engines.has(dual)) engines.set(dual, loadEngine(dual).catch((error) => {
+    engines.delete(dual);
     console.error(error);
     throw new Error("Tsy afaka nampiditra ny milina famokarana feo.");
-  });
-  const model = await enginePromise;
+  }));
+  const model = await engines.get(dual);
   const { engine, metadata, pointer, weightCount, vocab } = model;
   const voiceId = metadata.voices.indexOf(voice);
   if (voiceId < 0) throw new Error("Tsy fantatra ilay feo.");
@@ -178,7 +182,7 @@ async function render({ text, voice, speed, backend }) {
     return {wav,seconds:(wav.byteLength-44)/new DataView(wav).getUint32(28,true),backend,voice};
   }
   if (!chunks.length) throw new Error("Ampidiro ny lahatsoratra amin’ny teny malagasy.");
-  return { ...toWav(chunks, metadata.sampleRate), epoch: metadata.epoch, parameters: metadata.parameters };
+  return { ...toWav(chunks, metadata.sampleRate), backend, voice, epoch: metadata.epoch, parameters: metadata.parameters };
 }
 
 self.onmessage = async ({ data }) => {

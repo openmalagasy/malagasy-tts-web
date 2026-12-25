@@ -7,7 +7,11 @@
 #include "world/synthesis.h"
 
 namespace {
-constexpr int kWidth = 82;
+#ifdef MG_DUAL
+constexpr int kWidth = 210, kParameters = 1000000;
+#else
+constexpr int kWidth = 82, kParameters = 109605;
+#endif
 constexpr int kSymbols = 31;
 constexpr int kVoices = 2;
 constexpr int kCepstra = 44;
@@ -15,7 +19,7 @@ constexpr int kFeatures = 52;
 constexpr int kBins = 257;
 constexpr int kRate = 16000;
 constexpr int kHop = 128;
-constexpr int kWeightCount = 109605 + 2 * (kFeatures - 1);
+constexpr int kWeightCount = kParameters + 2 * (kFeatures - 1);
 constexpr int kBands[] = {300, 1000, 2000, 3500, 5500, 7600};
 std::vector<float> audio;
 std::vector<float> prosody;
@@ -68,6 +72,25 @@ void residual_conv(std::vector<float>& signal, int dilation, const float*& weigh
     signal.swap(output);
 }
 
+#ifdef MG_DUAL
+template<int hidden, int outputs>
+struct Delta {
+    const float *input, *bias, *output;
+    Delta(const float*& weights, bool use_bias) {
+        input = take(weights, kWidth * hidden);
+        bias = use_bias ? take(weights, hidden) : nullptr;
+        output = take(weights, hidden * outputs);
+    }
+    void add(float* target, const float* source) const {
+        float row[hidden] = {};
+        if (bias) std::copy_n(bias, hidden, row);
+        add_product(row, source, input, kWidth, hidden);
+        for (auto& x : row) x /= 1.0f + std::exp(-x);
+        add_product(target, row, output, hidden, outputs);
+    }
+};
+#endif
+
 std::vector<float> predict(const float* weights, const int32_t* ids, int count,
                            int voice, float speed) {
     const auto* tokens = take(weights, kSymbols * kWidth);
@@ -77,16 +100,25 @@ std::vector<float> predict(const float* weights, const int32_t* ids, int count,
         for (int j = 0; j < kWidth; ++j)
             encoded[t * kWidth + j] = tokens[ids[t] * kWidth + j] + speaker[j];
     for (int dilation : {1, 2}) residual_conv(encoded, dilation, weights);
+#ifdef MG_DUAL
+    residual_conv(encoded, 4, weights);
+#endif
 
     const auto* duration = take(weights, kWidth);
     const float duration_bias = *take(weights, 1);
     const auto* position = take(weights, 4 * kWidth);
     const auto* position_bias = take(weights, kWidth);
+#ifdef MG_DUAL
+    const Delta<69,1> duration_delta(weights, false);
+#endif
     std::vector<int> lengths(count);
     int total = 0;
     for (int t = 0; t < count; ++t) {
         float log_duration = duration_bias;
         add_product(&log_duration, encoded.data() + t * kWidth, duration, kWidth, 1);
+#ifdef MG_DUAL
+        duration_delta.add(&log_duration, encoded.data() + t * kWidth);
+#endif
         const float length = (std::exp(std::clamp(log_duration, 0.0f, 4.2f)) - 1) / speed;
         lengths[t] = std::clamp(static_cast<int>(std::nearbyint(length)), 1, 64);
         total += lengths[t];
@@ -105,9 +137,15 @@ std::vector<float> predict(const float* weights, const int32_t* ids, int count,
         }
     }
     for (int dilation : {1, 3, 9}) residual_conv(decoded, dilation, weights);
+#ifdef MG_DUAL
+    residual_conv(decoded, 5, weights);
+#endif
 
     const auto* acoustic = take(weights, kWidth * kFeatures);
     const auto* bias = take(weights, kFeatures);
+#ifdef MG_DUAL
+    const Delta<136,kFeatures> acoustic_delta(weights, true);
+#endif
     const auto* mean = take(weights, kFeatures - 1);
     const auto* scale = take(weights, kFeatures - 1);
     std::vector<float> output(total * kFeatures);
@@ -115,6 +153,9 @@ std::vector<float> predict(const float* weights, const int32_t* ids, int count,
         auto* features = output.data() + t * kFeatures;
         std::copy_n(bias, kFeatures, features);
         add_product(features, decoded.data() + t * kWidth, acoustic, kWidth, kFeatures);
+#ifdef MG_DUAL
+        acoustic_delta.add(features, decoded.data() + t * kWidth);
+#endif
         for (int j = 0; j < kFeatures - 1; ++j)
             features[j] = features[j] * scale[j] + mean[j];
     }
@@ -149,6 +190,61 @@ struct VocoderTable {
     }
 };
 
+#ifdef MG_DUAL
+// Match the 1M listening comparison's WORLD sharpness=2 filter.
+template<int radius>
+struct Gaussian {
+    double kernel[2 * radius + 1];
+    Gaussian(double sigma) {
+        double sum = 0;
+        for (int j = -radius; j <= radius; ++j)
+            sum += kernel[j + radius] = std::exp(-0.5 * j * j / (sigma * sigma));
+        for (auto& x : kernel) x /= sum;
+    }
+    double at(const double* x, int length, int i) const {
+        double sum = 0;
+        for (int j = -radius; j <= radius; ++j) {
+            int k = i + j;
+            while (k < 0 || k >= length) k = k < 0 ? -1-k : 2*length-1-k;
+            sum += kernel[j + radius] * x[k];
+        }
+        return sum;
+    }
+};
+
+template<int N>
+double interpolate(double hz, const int (&freq)[N], const int (&db)[N]) {
+    for (int i = 1; i < N; ++i)
+        if (hz <= freq[i])
+            return db[i-1] + (hz-freq[i-1])*(db[i]-db[i-1])/(freq[i]-freq[i-1]);
+    return db[N-1];
+}
+
+void sharpen(double* spectrum, double voice) {
+    static const Gaussian<32> smooth(8);
+    constexpr double db = 0.23025850929940458;
+    double logp[kBins], before = 0, after = 0;
+    for (int i = 0; i < kBins; ++i) {
+        before += spectrum[i];
+        logp[i] = std::log(spectrum[i]);
+    }
+    for (int i = 0; i < kBins; ++i) {
+        const double hz = i * 31.25;
+        const double eq = interpolate(hz, {0,200,500,1100,2000,3200,4500,5500,7000,8000},
+                                      {0,-2,-2,0,3,6,5,2,0,0});
+        const double extra = interpolate(hz, {0,350,900,1800,3000,4200,5500,8000},
+                                         {0,-1,0,3,6,5,0,0});
+        const double band = interpolate(hz, {0,300,500,4500,6000}, {0,0,1,1,0});
+        const double contrast = std::clamp(.35*(logp[i]-smooth.at(logp,kBins,i))/db,-3.,3.);
+        spectrum[i] *= std::exp(db*(eq+extra+voice*band*contrast));
+        after += spectrum[i];
+    }
+    const double gain = std::log(before/after);
+    const double factor = std::exp(gain+(1-voice)*std::clamp(-gain,0.,2*db));
+    for (int i = 0; i < kBins; ++i) spectrum[i] *= factor;
+}
+#endif
+
 int render(const std::vector<float>& features) {
     static const VocoderTable table;
     const int frames = features.size() / kFeatures;
@@ -175,6 +271,13 @@ int render(const std::vector<float>& features) {
                                   : 0.999;
         }
     }
+#ifdef MG_DUAL
+    static const Gaussian<6> voice_smooth(1.5);
+    std::vector<double> voiced(frames);
+    for (int t = 0; t < frames; ++t) voiced[t] = pitch[t] > 0;
+    for (int t = 0; t < frames; ++t)
+        sharpen(envelope.data()+t*kBins,voice_smooth.at(voiced.data(),frames,t));
+#endif
     std::vector<double> waveform(frames * kHop);
     Synthesis(pitch.data(), frames, envelope_rows.data(), noise_rows.data(),
               (kBins - 1) * 2, 8.0, kRate, waveform.size(), waveform.data());

@@ -1,0 +1,1 @@
+{"epoch": 2, "parameters": 1000000, "sampleRate": 16000, "symbols": ["<pad>", "<blank>", " ", "'", "-", "a", "b", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "r", "s", "t", "v", "y", "z", "à", "ì", "ò", "ô", "ỳ"], "digits": ["aotra", "iray", "roa", "telo", "efatra", "dimy", "enina", "fito", "valo", "sivy"], "voices": ["male", "female"]}
